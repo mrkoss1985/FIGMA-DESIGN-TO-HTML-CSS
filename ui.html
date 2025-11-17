@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Figma to HTML</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: 0;
+      padding: 0;
+    }
+    .navbar {
+      display: flex;
+      position: relative;
+      padding: 12px;
+      gap: 12px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 188px;
+      background-color: #FFFFFF;
+    }
+    .navbar.active {
+      flex-direction: row;
+      height: 64px;
+    }
+    .preview-frame {
+      display: none;
+    }
+    .preview-frame.active {
+      display: block;
+    }
+    #generate {
+      background-color: #1E1E1E;
+      width: 250px;
+      height: 40px;
+      color: white;
+      border: 1px transparent;
+      padding: 8px 12px;
+      border-radius: 2px;
+      cursor: pointer;
+    }
+    #download {
+      background-color: #1E1E1E;
+      width: 250px;
+      height: 40px;
+      color: white;
+      border: 1px transparent;
+      padding: 8px 12px;
+      border-radius: 2px;
+      cursor: pointer;
+    }
+    #download.active {
+      background-color: #24CB71;
+    }
+    #preview {
+      background-color: #1E1E1E;
+      width: 250px;
+      height: 40px;
+      color: white;
+      border: 1px transparent;
+      padding: 8px 12px;
+      border-radius: 2px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div id="navBar" class="navbar">
+    <button id="generate">Get HTML/CSS</button>
+    <button id="download">Download HTML</button>
+    <button id="preview">Show preview</button>
+    <div style="color:black">Nodes processed: <span id="node-count">0</span></div>
+  </div>
+  <iframe id="preview-frame" class="preview-frame" style="width:100%; height:90%; border:1px solid #ccc;"></iframe>
+  <script>
+  let isPluginUIExpanded = false;
+  const prvFr = document.getElementById("preview-frame");
+  const genBtn = document.getElementById("generate");
+  const dwnBtn = document.getElementById("download");
+  const prvBtn = document.getElementById("preview");
+  const navBar = document.getElementById("navBar");
+  document.getElementById("generate").addEventListener("click", () => {
+    parent.postMessage({
+          pluginMessage: { 
+            type: 'generate-html',
+          }
+        }, '*');
+  });
+  document.getElementById("preview").addEventListener("click", () => {
+    isPluginUIExpanded = !isPluginUIExpanded;
+    prvFr.classList.toggle("active", isPluginUIExpanded);
+    navBar.classList.toggle("active", isPluginUIExpanded);
+    parent.postMessage({
+      pluginMessage: { 
+        type: 'expandUImessage'
+      }
+    }, '*');
+  });
+  window.onmessage = (event) => {
+    const msg = event.data.pluginMessage;
+    if (msg.type === "export-html-css") {
+      const { html, css } = msg.payload;    
+      const fullHTML = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Preview</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    ${css}
+  </style>
+</head>
+<body>
+  ${html}
+</body>
+</html>`;
+    
+    const preview = document.getElementById("preview-frame");
+    if (preview) {
+      preview.srcdoc = fullHTML;
+    }
+    dwnBtn.classList.add("active");
+    dwnBtn.onclick = () => {
+      const blob = new Blob([fullHTML], { type: "text/html" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "index.html";
+      a.click();
+      URL.revokeObjectURL(url);
+      dwnBtn.classList.remove("active");
+    };    
+  }
+  if (msg.type === "update-progress") {
+    const { nodeCount } = msg.payload;
+    document.getElementById("node-count").innerText = nodeCount;
+  }
+};
+  </script>
+</body>
+</html>
